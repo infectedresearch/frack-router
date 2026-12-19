@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use frack-router or the Trajectory Routing methodology, please cite this report."
+title: "Trajectory Routing: Why Single-Turn LLM Routers Fail Multi-Turn Agents"
+authors:
+  - name: "Infected Research / FrackLabs"
+version: "0.1.0"
+date-released: "2026-12-15"
+url: "https://fracktron.com/research/trajectory-routing/"
+repository-code: "https://github.com/infectedresearch/frack-router"
+license: "MIT"

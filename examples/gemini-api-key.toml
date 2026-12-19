@@ -1,0 +1,42 @@
+# Append to config.toml; set manual_owner to the intended router auth user ID.
+# Supply FRACK_GEMINI_API_KEY through the service environment.
+[backends.gemini_api]
+type = "openai_compat"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "FRACK_GEMINI_API_KEY"
+
+[[models]]
+id = "gemini-4-argon-api-key"
+name = "Fracktron - Gemini 4 Argon (API key)"
+backend = "gemini_api"
+upstream_id = "gemini-4-argon"
+manual_owner = 1
+context = 1048576
+output = 32768
+
+[[models]]
+id = "gemini-4-carbon-api-key"
+name = "Fracktron - Gemini 4 Carbon (API key)"
+backend = "gemini_api"
+upstream_id = "gemini-4-carbon"
+manual_owner = 1
+context = 1048576
+output = 32768
+
+[[models]]
+id = "gemini-4-hydrogen-api-key"
+name = "Fracktron - Gemini 4 Hydrogen (API key)"
+backend = "gemini_api"
+upstream_id = "gemini-4-hydrogen"
+manual_owner = 1
+context = 1048576
+output = 65536
+
+[[models]]
+id = "gemini-4-neon-api-key"
+name = "Fracktron - Gemini 4 Neon (API key)"
+backend = "gemini_api"
+upstream_id = "gemini-4-neon"
+manual_owner = 1
+context = 1048576
+output = 65536

@@ -1,0 +1,42 @@
+# Hand-labelled sample from 70 random failure_or_correction Auto turns (2026-11-05).
+# Format: TRUE|FALSE<TAB>matched line. TRUE = a real verifier failure; FALSE = source/log/status text that merely contains a failure word.
+TRUE	[1m[31m** TEST FAILED **
+TRUE	TypeError: module, class, method, function, traceback, frame, or code object was expected, got property
+TRUE	Traceback (most recent call last):
+FALSE	  "last_error": "X delivery failed for entry 378: HTTP 402: credits depleted; 7 unresolved recent entries. Restore X API credits if HTTP 402; reconcile delivery
+TRUE	[1m[31m** TEST FAILED **
+FALSE	            'ace-step': {'succeeded', 'failed'}}
+FALSE	756-                        AND e.label = 'WebRTC connect failed') AS errored
+FALSE	Restart=on-failure
+TRUE	Traceback (most recent call last):
+FALSE	• **Watchdog / llm:backend-degradation** — 4 primary failure/fallback event(s) in last 10m (services: policy_monitor) · open <t:1793569494:R>
+FALSE	  'test failed'
+FALSE	recent steps [('recovery_preflight', None, 'failed'), ('fence', None, 'confirmed'), ('recovery_requested', None, 'confirmed'), ('memory_fit', 'maya', 'failed'),
+FALSE	[36mbrain                 [0m brain.log:859322: 2026-10-27 09:06:13 [fracktron] INFO: reference edit retry acceptance pass=False diagnosis=The edit fails to m
+FALSE	[32mstudio_viewer_canary  [0m studio_viewer_canary.log:5182: 01:48:48 [studio_viewer_canary] INFO: {"status": "failed", "login": "barfmallow", "firstFrameMs":
+TRUE	1 failed in 2.00s
+TRUE	1 failed in 2.32s
+TRUE	REFUSED: command failed (1): uv
+FALSE	                self._json(503, {'error': 'exclusive round trip failed; inspect durable session',
+TRUE	======================== 1 failed, 2 warnings in 9.33s =========================
+FALSE	Nov 05 03:07:18 dev run.sh[3613229]: Traceback (most recent call last):
+TRUE	There was 1 failure:
+FALSE	                    "[%s] Fritz media canary failed: %s; falling back to direct path",
+TRUE	Traceback (most recent call last):
+TRUE	  drain pickscore failed
+TRUE	[1m[31m** TEST FAILED **
+TRUE	  Failed cases:
+FALSE	{"canary": "studio-media", "checks": [{"name": "remote-lock", "ok": true}, {"name": "private-room-safety", "ok": true}, {"endpointStatus": 200, "excluded": true
+FALSE	2076:TERMINAL_JOB_STATUSES = frozenset(("succeeded", "failed", "cancelled"))
+TRUE	1 failed, 2 warnings in 9.32s
+TRUE	Traceback (most recent call last):
+TRUE	Traceback (most recent call last):
+TRUE	Install Failed: Authorization is required to install the packages.
+FALSE	[('fence', None, 'confirmed'), ('preflight', 'maya', 'confirmed'), ('drain', 'ace-step', 'confirmed'), ('drain', 'asr', 'confirmed'), ('drain', 'clipper', 'conf
+TRUE	Traceback (most recent call last):
+TRUE	1 failed in 0.59s
+TRUE	Caused by: java.lang.AssertionError
+FALSE	                    "[%s] Fritz media canary failed: %s; falling back to direct path",
+FALSE	462:                    "UPDATE sync_runs SET finished_at=datetime('now'), status='failed', detail=? WHERE id=?",
+FALSE	        ("i1", "p1", "a1", "webrtc", 100, None),   # iOS: connect failed
+FALSE	22:33:52 infectedresearch webrtc whep error | WebRTC connect failed | {"clientPlatform": "android", "appVersion": "0.6.73", "build": 101, "networkInterface": "w

@@ -1,0 +1,84 @@
+# frack-router public configuration example (API keys + local GPUs + BYO adapters)
+[server]
+host = "127.0.0.1"
+port = 8110
+public_base_url = "http://127.0.0.1:8110/v1"
+
+[auth]
+admin_token_env = "FRACK_ADMIN_TOKEN"
+
+[data]
+dir = "data"
+full_rollout_jsonl = true
+persistence_queue_size = 32
+
+[limits]
+requests_per_minute = 300
+default_daily_token_cap = 5000000
+global_daily_token_cap = 100000000
+max_body_bytes = 4194304
+
+# --- Standard API-key cloud backends ---
+[backends.openai]
+type = "openai_compat"
+base_url = "https://api.openai.com/v1"
+api_key_env = "OPENAI_API_KEY"
+
+[backends.anthropic]
+type = "anthropic"
+flavor = "anthropic"
+base_url = "https://api.anthropic.com"
+auth = "api"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[backends.google]
+type = "openai_compat"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+
+[backends.xai]
+type = "openai_compat"
+base_url = "https://api.x.ai/v1"
+api_key_env = "XAI_API_KEY"
+
+[backends.openrouter]
+type = "openai_compat"
+flavor = "openrouter"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+
+# --- Local GPU backends (free offload for read loops & stateless auxiliary calls) ---
+[backends.vllm]
+type = "openai_compat"
+base_url = "http://127.0.0.1:8000/v1"
+api_key_env = "VLLM_API_KEY"
+metered = false
+
+[backends.ollama]
+type = "openai_compat"
+base_url = "http://127.0.0.1:11434/v1"
+metered = false
+
+# --- BYO custom backend adapter ---
+# Implement `frack_router.backends.base.Backend` and reference `module:Factory` in `flavor`.
+# [backends.my_custom]
+# type = "custom"
+# base_url = "https://my-gateway.internal/v1"
+# api_key_env = "MY_GATEWAY_API_KEY"
+# flavor = "my_pkg.my_adapter:MyCustomBackend"
+
+[[models]]
+id = "auto"
+name = "Auto (Trajectory Router)"
+backend = "openai"
+upstream_id = "auto"
+context = 400000
+output = 32000
+
+[[models]]
+id = "qwen3.8-27b"
+name = "Qwen 3.8 27B (local vLLM)"
+backend = "vllm"
+upstream_id = "Qwen/Qwen3.8-27B-FP8"
+context = 65536
+output = 16384

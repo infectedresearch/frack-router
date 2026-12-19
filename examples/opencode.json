@@ -1,0 +1,50 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "fracktron": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Fracktron",
+      "options": {
+        "baseURL": "http://127.0.0.1:8110/v1"
+      },
+      "models": {
+        "claude-sonnet-4": {
+          "name": "Fracktron - Claude Sonnet 4",
+          "limit": { "context": 200000, "output": 64000 }
+        },
+        "claude-opus-4": {
+          "name": "Fracktron - Claude Opus 4",
+          "limit": { "context": 200000, "output": 32000 }
+        },
+        "gpt-4o": {
+          "name": "Fracktron - GPT-4o",
+          "limit": { "context": 128000, "output": 16384 }
+        },
+        "gpt-5": {
+          "name": "Fracktron - GPT-5",
+          "limit": { "context": 256000, "output": 32768 }
+        },
+        "gemini-2.5-pro": {
+          "name": "Fracktron - Gemini 2.5 Pro",
+          "limit": { "context": 1000000, "output": 65536 }
+        },
+        "gemini-2.5-flash": {
+          "name": "Fracktron - Gemini 2.5 Flash",
+          "limit": { "context": 1000000, "output": 65536 }
+        },
+        "grok-4.3": {
+          "name": "Fracktron - Grok 4.3",
+          "limit": { "context": 1000000, "output": 900000 }
+        },
+        "qwen3.5-35b": {
+          "name": "Fracktron - Qwen 3.5 35B (lab)",
+          "limit": { "context": 24576, "output": 8192 }
+        },
+        "qwen3.8-27b": {
+          "name": "Fracktron - Qwen 3.8 27B coder (lab)",
+          "limit": { "context": 65536, "output": 16384 }
+        }
+      }
+    }
+  }
+}
