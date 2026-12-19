@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -303,6 +304,18 @@ def load_stats(db_path: Path, *, days: float = 7.0) -> RouterStats:
     )
 
 
+_ANSI_RE = re.compile(r"\033\[[0-9;]*m")
+
+
+def _vis_len(text: str) -> int:
+    return len(_ANSI_RE.sub("", text))
+
+
+def _box_row(p: _Palette, content: str, inner_width: int = 88) -> str:
+    pad = max(0, inner_width - _vis_len(content))
+    return f"  {p.border('│')} {content}{' ' * pad} {p.border('│')}"
+
+
 def render_serve_banner(
     host: str,
     port: int,
@@ -317,29 +330,31 @@ def render_serve_banner(
     stats = load_stats(db_path, days=30.0) if db_path else None
     backend_str = ", ".join(backends or ["none configured"])
     url = f"http://{host}:{port}/v1"
+    w = 96
+    top = p.border(f"  ╭{'─' * (w + 2)}╮")
+    mid = p.border(f"  ├{'─' * (w + 2)}┤")
+    bot = p.border(f"  ╰{'─' * (w + 2)}╯")
 
     lines = [
         "",
         p.bright_green(COMPACT_LOGO),
         p.dim(f"  Cache-First Trajectory Router · Policy {AUTO_POLICY_VERSION} · Infected Research / FrackLabs"),
-        p.border("  ╭──────────────────────────────────────────────────────────────────────────╮"),
-        f"  {p.border('│')} {p.bright_green('● ONLINE')}   {p.bold('Endpoint:')} {p.bright_cyan(url):<42} {p.border('│')}",
-        f"  {p.border('│')} {p.dim('Backends:')}  {backend_str[:46]:<46} {p.dim(f'({models_count} models)'):>14} {p.border('│')}",
+        top,
+        _box_row(p, f"{p.bright_green('● ONLINE')}   {p.bold('Endpoint:')} {p.bright_cyan(url)}", w),
+        _box_row(p, f"{p.dim('Backends:')}  {backend_str[:46]}  {p.dim(f'({models_count} models)')}", w),
     ]
     if stats and stats.requests > 0:
-        saved_str = f"${stats.saved_dollars:,.2f} saved ({stats.saved_pct:.1f}% vs frontier)"
+        saved_str = f"${stats.saved_dollars:,.2f} saved (-{stats.saved_pct:.1f}% vs frontier)"
         cache_str = f"{stats.cache_hit_pct:.1f}% cache hit · {stats.requests:,} turns (30d)"
-        lines.append(p.border("  ├──────────────────────────────────────────────────────────────────────────┤"))
-        lines.append(f"  {p.border('│')} {p.bright_green('★ SAVINGS')}  {p.green(saved_str):<60} {p.border('│')}")
-        lines.append(f"  {p.border('│')} {p.cyan('⚡ CACHE')}   {cache_str:<60} {p.border('│')}")
+        lines.append(mid)
+        lines.append(_box_row(p, f"{p.bright_green('★ SAVINGS')}  {p.green(saved_str)}", w))
+        lines.append(_box_row(p, f"{p.cyan('⚡ CACHE')}   {cache_str}", w))
     else:
-        lines.append(p.border("  ├──────────────────────────────────────────────────────────────────────────┤"))
-        lines.append(
-            f"  {p.border('│')} {p.dim('Ready for agent traffic. Point OPENAI_BASE_URL at the endpoint above.')}  {p.border('│')}"
-        )
+        lines.append(mid)
+        lines.append(_box_row(p, p.dim("Ready for agent traffic. Point OPENAI_BASE_URL at the endpoint above."), w))
     lines.extend(
         [
-            p.border("  ╰──────────────────────────────────────────────────────────────────────────╯"),
+            bot,
             p.dim("  Tip: run `frack-router stats --watch` in another terminal for live savings & cache telemetry."),
             "",
         ]
@@ -358,74 +373,71 @@ def render_stats_dashboard(
     p = _Palette(use_color(color))
     s = demo_stats() if demo else load_stats(db_path or Path("data/frack.db"), days=days)
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    w = 96
+    top = p.border(f"  ┌{'─' * (w + 2)}┐")
+    mid = p.border(f"  ├{'─' * (w + 2)}┤")
+    bot = p.border(f"  └{'─' * (w + 2)}┘")
 
     lines = [
         p.bright_green(COMPACT_LOGO),
         f"  {p.dim('TRAJECTORY ROUTING TELEMETRY')}  {p.border('│')}  {p.cyan(s.window_label)}  {p.border('│')}  {p.dim(now_str)}",
-        p.border("  ┌────────────────────────────────────────────────────────────────────────────┐"),
+        top,
     ]
 
     if s.requests == 0:
         lines.extend(
             [
-                f"  {p.border('│')}  {p.amber('No completed rollouts found in this window yet.')}                         {p.border('│')}",
-                f"  {p.border('│')}  {p.dim('Start the router (`frack-router serve`) or preview with `--demo`.')}       {p.border('│')}",
-                p.border("  └────────────────────────────────────────────────────────────────────────────┘"),
+                _box_row(p, p.amber("No completed rollouts found in this window yet."), w),
+                _box_row(p, p.dim("Start the router (`frack-router serve`) or preview with `--demo`."), w),
+                bot,
             ]
         )
         return "\n".join(lines)
 
-    # Hero Savings + Cache Panel
     save_bar = p.green(_bar(s.saved_pct / 100.0, 26))
     cache_bar = p.cyan(_bar(s.cache_hit_pct / 100.0, 26))
 
     lines.extend(
         [
-            f"  {p.border('│')}  {p.bold('ESTIMATED SAVINGS')}       {p.bright_green(f'${s.saved_dollars:,.2f}')}  {p.green(f'(-{s.saved_pct:.1f}% vs pinned frontier)')}",
-            f"  {p.border('│')}  {save_bar}   {p.dim(f'Actual ${s.actual_cost:,.2f}  vs  Frontier ${s.frontier_cost:,.2f}')}",
-            f"  {p.border('│')}",
-            f"  {p.border('│')}  {p.bold('PREFIX CACHE HIT RATE')}   {p.bright_cyan(f'{s.cache_hit_pct:.1f}%')}  {p.dim(f'({_fmt_tokens(s.cached_tokens)} cached / {_fmt_tokens(s.prompt_tokens)} prompt · ${s.cache_savings:,.2f} cache credit)')}",
-            f"  {p.border('│')}  {cache_bar}   {p.dim(f'{s.requests:,} turns across {s.sessions:,} sessions · {_fmt_tokens(s.completion_tokens)} out')}",
-            p.border("  ├────────────────────────────────────────────────────────────────────────────┤"),
-            f"  {p.border('│')}  {p.bold('MODEL MIX')}  {p.dim('(turns · share · estimated spend)')}",
+            _box_row(p, f"{p.bold('ESTIMATED SAVINGS')}      {p.bright_green(f'${s.saved_dollars:,.2f}')}  {p.green(f'(-{s.saved_pct:.1f}% vs pinned frontier)')}", w),
+            _box_row(p, f"{save_bar}   {p.dim(f'Actual ${s.actual_cost:,.2f}  vs  Frontier ${s.frontier_cost:,.2f}')}", w),
+            _box_row(p, "", w),
+            _box_row(p, f"{p.bold('PREFIX CACHE HIT RATE')}  {p.bright_cyan(f'{s.cache_hit_pct:.1f}%')}  {p.dim(f'({_fmt_tokens(s.cached_tokens)} cached / {_fmt_tokens(s.prompt_tokens)} prompt · ${s.cache_savings:,.2f} cache credit)')}", w),
+            _box_row(p, f"{cache_bar}   {p.dim(f'{s.requests:,} turns across {s.sessions:,} sessions · {_fmt_tokens(s.completion_tokens)} out')}", w),
+            mid,
+            _box_row(p, f"{p.bold('MODEL MIX')}  {p.dim('(turns · share · estimated spend)')}", w),
         ]
     )
 
     max_turns = max((m[1] for m in s.models), default=1)
     for model, turns, mcost in s.models:
         share = (turns / s.requests) * 100.0
-        bar = p.green(_bar(turns / max_turns, 18))
+        bar = p.green(_bar(turns / max_turns, 20))
         cost_txt = p.bright_green("$0.00 (local)") if mcost == 0.0 else f"${mcost:,.2f}"
-        lines.append(
-            f"  {p.border('│')}  {model[:22]:<22} {bar} {turns:>5} ({share:>4.1f}%)  {cost_txt}"
-        )
+        lines.append(_box_row(p, f"{model[:22]:<22} {bar} {turns:>5} ({share:>4.1f}%)  {cost_txt}", w))
 
     if s.reasons:
         reason_chips = "  ".join(f"{p.cyan(r)}:{p.bold(str(c))}" for r, c in s.reasons)
-        lines.extend(
-            [
-                p.border("  ├────────────────────────────────────────────────────────────────────────────┤"),
-                f"  {p.border('│')}  {p.bold('POLICY DECISIONS')}  {reason_chips}",
-            ]
-        )
+        lines.append(mid)
+        lines.append(_box_row(p, f"{p.bold('POLICY')}  {reason_chips}", w))
 
     if s.recent:
-        lines.extend(
-            [
-                p.border("  ├────────────────────────────────────────────────────────────────────────────┤"),
-                f"  {p.border('│')}  {p.bold('RECENT TURNS')}  {p.dim('(time · model · reason · cache% · latency · cost)')}",
-            ]
-        )
+        lines.append(mid)
+        lines.append(_box_row(p, f"{p.bold('RECENT TURNS')}  {p.dim('(time · model · reason · cache% · latency · cost)')}", w))
         for item in s.recent:
             tstr = datetime.fromtimestamp(item["ts"], tz=timezone.utc).strftime("%H:%M:%S")
             hit = (item["ct"] / item["pt"] * 100.0) if item["pt"] > 0 else 0.0
             hit_str = p.cyan(f"{hit:>4.0f}%") if hit >= 50 else p.dim(f"{hit:>4.0f}%")
             cost_s = p.green("$0.000") if item["cost"] == 0 else f"${item['cost']:.3f}"
             lines.append(
-                f"  {p.border('│')}  {p.dim(tstr)}  {item['model'][:16]:<16} {item['reason'][:18]:<18} {hit_str}  {item['lat']:>4.1f}s  {cost_s}"
+                _box_row(
+                    p,
+                    f"{p.dim(tstr)}  {item['model'][:16]:<16} {item['reason'][:18]:<18} {hit_str}  {item['lat']:>4.1f}s  {cost_s}",
+                    w,
+                )
             )
 
-    lines.append(p.border("  └────────────────────────────────────────────────────────────────────────────┘"))
+    lines.append(bot)
     return "\n".join(lines)
 
 

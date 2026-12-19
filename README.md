@@ -25,6 +25,8 @@ uv run python demo.py
 uv run frack-router stats --demo
 ```
 
+![frack-router ASCII startup banner and live terminal savings dashboard](docs/terminal-dashboard.png)
+
 ## Drop-In Setup for Coding Agents
 
 Start the proxy (displays the ASCII startup banner + 30-day savings summary):
