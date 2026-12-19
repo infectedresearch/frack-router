@@ -22,11 +22,12 @@ Across **1,161 real multi-turn sessions (51,518 turns, 510.5M prompt tokens)** a
 ```bash
 uv sync
 uv run python demo.py
+uv run frack-router stats --demo
 ```
 
 ## Drop-In Setup for Coding Agents
 
-Start the proxy:
+Start the proxy (displays the ASCII startup banner + 30-day savings summary):
 
 ```bash
 cp config.example.toml config.toml
@@ -34,6 +35,12 @@ export FRACK_ADMIN_TOKEN="change-me"
 export OPENAI_API_KEY="sk-..."
 export ANTHROPIC_API_KEY="sk-ant-..."
 uv run frack-router serve --host 127.0.0.1 --port 8110
+```
+
+Watch live savings, prefix-cache hit rate, model mix, and recent turns in a second terminal pane:
+
+```bash
+uv run frack-router stats --watch
 ```
 
 Point any coding agent at `http://127.0.0.1:8110/v1` with model `auto`:

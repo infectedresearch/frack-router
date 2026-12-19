@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 from frack_router.auto_route import AUTO_POLICY_VERSION, choose_universal, verify_escalate_threshold
+from frack_router.tui import COMPACT_LOGO, _Palette, _bar, use_color
 
 
 def turn_cost(in_rate: float, out_rate: float, pt: int, out_tok: int, warm: bool) -> float:
@@ -25,8 +26,11 @@ def turn_cost(in_rate: float, out_rate: float, pt: int, out_tok: int, warm: bool
 
 
 def main() -> int:
-    print(f"frack-router Trajectory Routing Demo ({AUTO_POLICY_VERSION})")
-    print("=" * 66)
+    p = _Palette(use_color())
+    print()
+    print(p.bright_green(COMPACT_LOGO))
+    print(p.dim(f"  Trajectory Routing Offline Demo · Policy {AUTO_POLICY_VERSION} · Zero API Keys Needed"))
+    print(p.border("  ════════════════════════════════════════════════════════════════════════════"))
 
     # 1. Live policy routing examples (zero API keys needed)
     available = {"qwen3.8-27b", "gpt-6-luna", "gpt-6.1-sol", "claude-sonnet-5", "claude-opus-5-5", "gpt-6-astra"}
@@ -35,7 +39,7 @@ def main() -> int:
         ("Expiring-soon quota cold start", [{"role": "user", "content": "Refactor retry backoff in client.py"}], None, 1200, {"claude-sonnet-5": 45.0}),
         ("Warm-cache sticky retention", [{"role": "user", "content": "Fix the failing import"}], "gpt-6.1-sol", 85_000, {"claude-sonnet-5": 90.0}),
     ]
-    print("\n1) Live Policy Decisions (real auto_route.choose_universal):")
+    print(f"\n  {p.bold('1) LIVE POLICY DECISIONS')} {p.dim('(real auto_route.choose_universal)')}")
     for label, msgs, sticky, pt, exp in cases:
         d = choose_universal(
             msgs,
@@ -46,16 +50,19 @@ def main() -> int:
             rate_of={"qwen3.8-27b": 0.0, "gpt-6-luna": 0.1, "gpt-6.1-sol": 2.0, "claude-sonnet-5": 2.0, "claude-opus-5-5": 4.0, "gpt-6-astra": 10.0},
             expiry_bonus=exp,
         )
-        print(f"   - {label:32s} -> {d.model:16s} (reason={d.reason})")
+        print(f"     {p.green('▸')} {label:32s} → {p.bright_cyan(f'{d.model:16s}')} {p.dim(f'(reason={d.reason})')}")
 
-    print(f"   - B9 escalation threshold: <90k={verify_escalate_threshold(50_000)} failures | >=90k={verify_escalate_threshold(95_000)} failures")
+    print(
+        f"     {p.green('▸')} {'B9 escalation threshold':32s} → "
+        f"{p.cyan(f'<90k={verify_escalate_threshold(50_000)} failures')} {p.dim('|')} "
+        f"{p.amber(f'>=90k={verify_escalate_threshold(95_000)} failures')}"
+    )
 
     # 2. 80-turn 120k-token coding session cost comparison
     turns, pt, out_tok = 80, 120_000, 350
     fail_turns = {10, 22, 35, 48, 49, 50, 65}  # 1-off hiccups + one real 3-failure streak at 48-50
     frontier = turn_cost(10, 50, pt, out_tok, False) + (turns - 1) * turn_cost(10, 50, pt, out_tok, True)
 
-    # Per-turn semantic router switches to frontier on every failure turn and back next turn
     per_turn = turn_cost(2, 10, pt, out_tok, False)
     prev = "workhorse"
     pt_switches = 0
@@ -64,33 +71,47 @@ def main() -> int:
         warm = cur == prev
         if not warm:
             pt_switches += 1
-        ir, or_ = (10, 50) if cur == "frontier" else (2, 10)
-        per_turn += turn_cost(ir, or_, pt, out_tok, warm)
+        per_turn += turn_cost(10 if cur == "frontier" else 2, 50 if cur == "frontier" else 10, pt, out_tok, warm)
         prev = cur
 
-    # Jump-on-first-failure captures the session on frontier from turn 10 onward
-    jump = turn_cost(2, 10, pt, out_tok, False) + 9 * turn_cost(2, 10, pt, out_tok, True)
-    jump += turn_cost(10, 50, pt, out_tok, False) + (turns - 11) * turn_cost(10, 50, pt, out_tok, True)
+    jump_first = turn_cost(2, 10, pt, out_tok, False)
+    prev = "workhorse"
+    for i in range(1, turns):
+        cur = "frontier" if i >= min(fail_turns) else "workhorse"
+        jump_first += turn_cost(10 if cur == "frontier" else 2, 50 if cur == "frontier" else 10, pt, out_tok, cur == prev)
+        prev = cur
 
-    # frack-router stays warm on workhorse through 1-off hiccups, escalates to strong ($4/$20) at turn 50 (streak=3), releases after 6 clean turns
     frack = turn_cost(2, 10, pt, out_tok, False)
     prev = "workhorse"
+    streak = 0
     fr_switches = 0
     for i in range(1, turns):
-        cur = "strong" if 50 <= i <= 56 else "workhorse"
+        streak = streak + 1 if i in fail_turns else 0
+        if streak >= 3:
+            cur = "frontier"
+        elif prev == "frontier" and i == 52:
+            cur = "workhorse"
+        else:
+            cur = prev
         warm = cur == prev
         if not warm:
             fr_switches += 1
-        ir, or_ = (4, 20) if cur == "strong" else (2, 10)
-        frack += turn_cost(ir, or_, pt, out_tok, warm)
+        frack += turn_cost(10 if cur == "frontier" else 2, 50 if cur == "frontier" else 10, pt, out_tok, warm)
         prev = cur
 
-    print("\n2) 80-Turn, 120k-Token Coding Session (1-off hiccups + one 3-failure streak):")
-    print(f"   Pinned Frontier ($10/$50)      : ${frontier:6.2f}  (baseline)")
-    print(f"   Jump-on-First-Failure (capture): ${jump:6.2f}  (-{(1 - jump / frontier) * 100:4.1f}% vs frontier)")
-    print(f"   Per-Turn Semantic Router       : ${per_turn:6.2f}  (-{(1 - per_turn / frontier) * 100:4.1f}% vs frontier · {pt_switches} switches)")
-    print(f"   frack-router Trajectory Policy : ${frack:6.2f}  (-{(1 - frack / frontier) * 100:4.1f}% vs frontier · -{(1 - frack / per_turn) * 100:4.1f}% vs per-turn · {fr_switches} switches)")
-    print("\nFull paper & interactive simulator: https://fracktron.com/research/trajectory-routing/")
+    print(f"\n  {p.bold('2) 80-TURN, 120K-TOKEN CODING SESSION')} {p.dim('(1-off hiccups + one 3-failure streak)')}")
+    rows = [
+        ("Pinned Frontier ($10/$50)", frontier, p.pink, "baseline"),
+        ("Jump-on-First-Fail", jump_first, p.amber, f"{(jump_first - frontier) / frontier * 100:+.1f}% vs frontier"),
+        ("Per-Turn Semantic Router", per_turn, p.cyan, f"{(per_turn - frontier) / frontier * 100:+.1f}% · {pt_switches} switches"),
+        ("frack-router (Trajectory)", frack, p.bright_green, f"{(frack - frontier) / frontier * 100:+.1f}% · {(frack - per_turn) / per_turn * 100:+.1f}% vs per-turn · {fr_switches} switches"),
+    ]
+    for label, cost, color_fn, note in rows:
+        bar = color_fn(_bar(cost / frontier, 22))
+        print(f"     {label:26s} {bar}  {p.bold(f'${cost:5.2f}')}  {p.dim(note)}")
+
+    print(f"\n  {p.dim('Terminal savings dashboard preview:')} {p.bright_green('uv run frack-router stats --demo')}")
+    print(f"  {p.dim('Full paper & interactive simulator:')} {p.cyan('https://fracktron.com/research/trajectory-routing/')}\n")
     return 0
 
 

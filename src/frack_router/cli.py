@@ -54,6 +54,14 @@ def main(argv: list[str] | None = None) -> int:
     serve = sub.add_parser("serve", help="run the OpenAI-compatible proxy")
     serve.add_argument("--host", default=None)
     serve.add_argument("--port", type=int, default=None)
+    serve.add_argument("--quiet", action="store_true", help="suppress ASCII startup banner")
+
+    stats = sub.add_parser("stats", help="terminal dashboard showing live savings, cache hits, and model mix")
+    stats.add_argument("--days", type=float, default=7.0, help="rolling window in days (default: 7)")
+    stats.add_argument("--watch", action="store_true", help="continuously refresh dashboard in place")
+    stats.add_argument("--interval", type=float, default=2.0, help="refresh interval seconds for --watch")
+    stats.add_argument("--demo", action="store_true", help="preview dashboard with sample trajectory telemetry")
+    stats.add_argument("--no-color", action="store_true", help="disable ANSI colors")
 
     kc = sub.add_parser("key", help="manage API keys")
     ksub = kc.add_subparsers(dest="key_cmd", required=True)
@@ -227,6 +235,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "serve":
         return _serve(args)
+    if args.cmd == "stats":
+        return _stats_cmd(args)
     if args.cmd == "catalog-drift":
         return _catalog_drift(args)
     if args.cmd == "rollouts":
@@ -252,10 +262,38 @@ def _catalog_drift(args) -> int:
     return 0
 
 
+def _stats_cmd(args) -> int:
+    from .tui import render_stats_dashboard, watch_stats
+
+    db_path: Path | None = None
+    if not args.demo:
+        try:
+            db_path = load_settings().db_path
+        except Exception:
+            db_path = Path("data/frack.db")
+    if args.watch:
+        return watch_stats(db_path, days=args.days, interval=args.interval, demo=args.demo)
+    color = False if args.no_color else None
+    print(render_stats_dashboard(db_path, days=args.days, demo=args.demo, color=color))
+    return 0
+
+
 def _serve(args) -> int:
     settings = load_settings()
     host = args.host or settings.host
     port = args.port or settings.port
+    if not getattr(args, "quiet", False):
+        from .tui import render_serve_banner
+
+        print(
+            render_serve_banner(
+                host,
+                port,
+                backends=sorted(settings.backends.keys()),
+                models_count=len(settings.models),
+                db_path=settings.db_path,
+            )
+        )
     # Keep graceful connection drain below systemd's TimeoutStopSec=20 so
     # ASGI lifespan shutdown (SQLite/outbox flush) always runs instead of SIGKILL.
     uvicorn.run(
